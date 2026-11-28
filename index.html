@@ -3,84 +3,212 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14243a">
+<meta name="theme-color" content="#101c33">
 <title>MŰHELY PRO</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f2f5f9;color:#17263b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:#14243a;color:white;padding:25px 20px 30px;border-radius:0 0 25px 25px}
-header h1{margin:0;font-size:25px;letter-spacing:1px}
-header p{margin:7px 0 0;color:#b9c9dc;font-size:13px}
-main{padding:18px;max-width:750px;margin:auto;padding-bottom:100px}
-.total{background:linear-gradient(135deg,#203e62,#14243a);color:white;padding:23px;border-radius:20px;margin-bottom:18px}
-.total small{color:#c6d5e5}
-.total h2{font-size:32px;margin:9px 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{background:white;border-radius:17px;padding:18px;box-shadow:0 4px 15px #1a2c4010;min-height:110px}
-.card .ico{font-size:25px}
-.card h3{margin:12px 0 5px;font-size:15px}
-.card p{margin:0;color:#8290a1;font-size:12px}
-.section{display:none}
-.section.active{display:block}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:12px 5px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #1a2c4010}
-nav button{border:0;background:none;color:#8996a6;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:5px}
-nav button span{font-size:21px}
-nav button.active{color:#2877c7;font-weight:bold}
-h2{font-size:21px}
-.empty{background:white;padding:25px;border-radius:17px;text-align:center;color:#8492a2}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#18243a}
+header{background:#101c33;color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#bdc9dc}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:white}
+nav button{border:0;background:#e9eef5;padding:12px 16px;border-radius:10px;font-weight:bold}
+nav button.active{background:#172b4d;color:white}
+main{max-width:950px;margin:auto;padding:16px}
+.panel{background:white;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px #172b4d10}
+h2{margin-top:0}
+input,select{width:100%;padding:13px;border:1px solid #ccd5e2;border-radius:9px;font-size:16px;background:white}
+label{display:block;font-weight:bold;font-size:14px;margin:13px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.primary{background:#1769d2;color:white;border:0;border-radius:10px;padding:14px 20px;font-size:16px;font-weight:bold;margin-top:18px;width:100%}
+.secondary{background:#e8eef6;border:0;border-radius:9px;padding:10px 14px}
+.invoice{border:1px solid #e0e6ee;border-radius:12px;padding:14px;margin:10px 0}
+.invoice strong{font-size:17px}
+.muted{color:#718096;font-size:13px}
+.amount{font-size:23px;font-weight:bold;color:#1769d2}
+.hidden{display:none}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#e8eef6;font-size:12px}
+.danger{color:#b42318}
 </style>
 </head>
 <body>
 <header>
 <h1>🔧 MŰHELY PRO</h1>
-<p>Beszerzési és számlanyilvántartás</p>
+<p>Műhely számla- és beszerzésnyilvántartás</p>
 </header>
 
+<nav>
+<button class="active" onclick="showPage('home',this)">Kezdőlap</button>
+<button onclick="showPage('new',this)">＋ Új számla</button>
+<button onclick="showPage('invoices',this)">Számlák</button>
+<button onclick="showPage('suppliers',this)">Beszállítók</button>
+<button onclick="showPage('reports',this)">Kimutatás</button>
+</nav>
+
 <main>
-<section id="home" class="section active">
-<div class="total">
-<small>Aktuális havi beszerzés – bruttó</small>
-<h2>0 Ft</h2>
-<small>Még nincs rögzített számla</small>
+<section id="home">
+<div class="panel">
+<h2>Havi beszerzés</h2>
+<div class="amount" id="monthlyTotal">0 Ft</div>
+<p class="muted">Az aktuális hónap számláinak bruttó összege</p>
 </div>
+<div class="panel">
+<h2>Gyors áttekintés</h2>
+<p>Rögzített számlák: <strong id="invoiceCount">0</strong></p>
+<p>Fizetésre vár: <strong id="unpaidCount">0</strong></p>
+<button class="primary" onclick="showPage('new',document.querySelectorAll('nav button')[1])">＋ Új számla rögzítése</button>
+</div>
+</section>
+
+<section id="new" class="hidden">
+<div class="panel">
+<h2>Új számla rögzítése</h2>
+<form id="invoiceForm">
 <div class="grid">
-<div class="card"><div class="ico">📷</div><h3>Új számla</h3><p>Számla rögzítése</p></div>
-<div class="card"><div class="ico">🚚</div><h3>Beszállítók</h3><p>Beszállítók kezelése</p></div>
-<div class="card"><div class="ico">🧾</div><h3>Számlák</h3><p>Összes számla</p></div>
-<div class="card"><div class="ico">📊</div><h3>Kimutatások</h3><p>Havi összesítés</p></div>
+<div><label>Beszállító neve *</label><input id="supplier" required placeholder="Beszállító neve"></div>
+<div><label>Számlaszám *</label><input id="number" required placeholder="Számla sorszáma"></div>
+<div><label>Számla kelte *</label><input id="issueDate" type="date" required></div>
+<div><label>Teljesítés dátuma</label><input id="performanceDate" type="date"></div>
+<div><label>Fizetési határidő</label><input id="dueDate" type="date"></div>
+<div><label>Fizetési állapot</label>
+<select id="status"><option>Fizetendő</option><option>Fizetve</option></select></div>
+<div><label>Nettó összeg (Ft) *</label><input id="net" type="number" min="0" step="1" required></div>
+<div><label>ÁFA összege (Ft) *</label><input id="vat" type="number" min="0" step="1" required></div>
+<div><label>Bruttó összeg (Ft) *</label><input id="gross" type="number" min="0" step="1" required></div>
+</div>
+<label>Számla fotója vagy PDF-je</label>
+<input id="document" type="file" accept="image/*,.pdf,application/pdf">
+<p class="muted" id="fileName">Még nincs kiválasztott dokumentum.</p>
+<button class="primary" type="submit">Számla mentése</button>
+</form>
 </div>
 </section>
 
-<section id="invoices" class="section">
-<h2>Számlák</h2>
-<div class="empty">Még nincs rögzített számla.</div>
+<section id="invoices" class="hidden">
+<div class="panel">
+<h2>Rögzített számlák</h2>
+<input id="search" placeholder="Keresés beszállító vagy számlaszám alapján..." oninput="renderInvoices()">
+<div id="invoiceList"></div>
+</div>
 </section>
 
-<section id="suppliers" class="section">
+<section id="suppliers" class="hidden">
+<div class="panel">
 <h2>Beszállítók</h2>
-<div class="empty">Még nincs felvett beszállító.</div>
+<div id="supplierList"></div>
+</div>
 </section>
 
-<section id="reports" class="section">
-<h2>Kimutatások</h2>
-<div class="empty">A kimutatások itt jelennek majd meg.</div>
+<section id="reports" class="hidden">
+<div class="panel">
+<h2>Kimutatás</h2>
+<label>Időszak</label>
+<input type="month" id="reportMonth">
+<div class="amount" id="reportTotal">0 Ft</div>
+<p>Összes bruttó beszerzés a kiválasztott hónapban.</p>
+<p>Számlák száma: <strong id="reportCount">0</strong></p>
+</div>
 </section>
 </main>
 
-<nav>
-<button class="active" onclick="showPage('home',this)"><span>🏠</span>Kezdőlap</button>
-<button onclick="showPage('invoices',this)"><span>🧾</span>Számlák</button>
-<button onclick="showPage('suppliers',this)"><span>🚚</span>Beszállítók</button>
-<button onclick="showPage('reports',this)"><span>📊</span>Kimutatás</button>
-</nav>
-
 <script>
-function showPage(id,btn){
-document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
-btn.classList.add('active');
+let invoices=JSON.parse(localStorage.getItem("muhelyProInvoices")||"[]");
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString("hu-HU")+" Ft";
+const today=()=>new Date().toISOString().slice(0,10);
+$("issueDate").value=today();
+$("performanceDate").value=today();
+$("reportMonth").value=today().slice(0,7);
+
+function save(){
+ localStorage.setItem("muhelyProInvoices",JSON.stringify(invoices));
+ update();
 }
+function showPage(id,btn){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ $(id).classList.remove("hidden");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+ if(id==="invoices")renderInvoices();
+ if(id==="suppliers")renderSuppliers();
+ if(id==="reports")renderReport();
+}
+$("document").addEventListener("change",()=>{
+ const f=$("document").files[0];
+ $("fileName").textContent=f?f.name:"Még nincs kiválasztott dokumentum.";
+});
+$("invoiceForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const file=$("document").files[0];
+ const item={
+  id:Date.now(),
+  supplier:$("supplier").value.trim(),
+  number:$("number").value.trim(),
+  issueDate:$("issueDate").value,
+  performanceDate:$("performanceDate").value,
+  dueDate:$("dueDate").value,
+  status:$("status").value,
+  net:Number($("net").value),
+  vat:Number($("vat").value),
+  gross:Number($("gross").value),
+  fileName:file?file.name:""
+ };
+ const duplicate=invoices.some(x=>x.supplier.toLowerCase()===item.supplier.toLowerCase()&&x.number.toLowerCase()===item.number.toLowerCase());
+ if(duplicate&&!confirm("Már van ilyen beszállítóval és számlaszámmal számla. Biztosan mented?"))return;
+ invoices.push(item);
+ save();
+ e.target.reset();
+ $("issueDate").value=today();
+ $("performanceDate").value=today();
+ $("fileName").textContent="Még nincs kiválasztott dokumentum.";
+ showPage("invoices",document.querySelectorAll("nav button")[2]);
+ alert("A számla adatai elmentve!");
+});
+function renderInvoices(){
+ const q=$("search").value.toLowerCase();
+ const list=invoices.filter(x=>(x.supplier+" "+x.number).toLowerCase().includes(q)).slice().reverse();
+ $("invoiceList").innerHTML=list.length?list.map(x=>`
+ <div class="invoice">
+ <strong>${escapeHTML(x.supplier)}</strong>
+ <span class="status">${escapeHTML(x.status)}</span>
+ <p class="muted">Számlaszám: ${escapeHTML(x.number)} · ${escapeHTML(x.issueDate)}</p>
+ <p>Bruttó összeg: <strong>${money(x.gross)}</strong></p>
+ <p class="muted">Teljesítés: ${escapeHTML(x.performanceDate||"-")} · Határidő: ${escapeHTML(x.dueDate||"-")}</p>
+ <p class="muted">Dokumentum: ${escapeHTML(x.fileName||"Nincs csatolva")}</p>
+ <button class="secondary danger" onclick="deleteInvoice(${x.id})">Számla törlése</button>
+ </div>`).join(""):"<p class='muted'>Még nincs rögzített számla.</p>";
+}
+function escapeHTML(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function deleteInvoice(id){
+ if(confirm("Biztosan törlöd ezt a számlát?")){
+  invoices=invoices.filter(x=>x.id!==id);save();renderInvoices();
+ }
+}
+function renderSuppliers(){
+ const names=[...new Set(invoices.map(x=>x.supplier))].sort();
+ $("supplierList").innerHTML=names.length?names.map(n=>{
+  const items=invoices.filter(x=>x.supplier===n);
+  return `<div class="invoice"><strong>${escapeHTML(n)}</strong><p>${items.length} számla · ${money(items.reduce((a,x)=>a+x.gross,0))}</p></div>`;
+ }).join(""):"<p class='muted'>Még nincs beszállító. Az első számla mentésekor automatikusan megjelenik.</p>";
+}
+function renderReport(){
+ const m=$("reportMonth").value;
+ const items=invoices.filter(x=>(x.issueDate||"").slice(0,7)===m);
+ $("reportTotal").textContent=money(items.reduce((a,x)=>a+x.gross,0));
+ $("reportCount").textContent=items.length;
+}
+function update(){
+ const m=today().slice(0,7);
+ const items=invoices.filter(x=>(x.issueDate||"").slice(0,7)===m);
+ $("monthlyTotal").textContent=money(items.reduce((a,x)=>a+x.gross,0));
+ $("invoiceCount").textContent=invoices.length;
+ $("unpaidCount").textContent=invoices.filter(x=>x.status==="Fizetendő").length;
+ renderReport();
+}
+$("reportMonth").addEventListener("change",renderReport);
+update();
 </script>
 </body>
 </html>
