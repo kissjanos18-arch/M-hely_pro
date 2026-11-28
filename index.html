@@ -153,9 +153,59 @@ $("document").addEventListener("change",()=>{
  const f=$("document").files[0];
  $("fileName").textContent=f?f.name:"Még nincs kiválasztott dokumentum.";
 });
-$("invoiceForm").addEventListener("submit",e=>{
+const DB_NAME = "MuhelyProDocuments";
+
+function openDocumentDB(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(DB_NAME,1);
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains("documents")){
+    db.createObjectStore("documents");
+   }
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+async function saveDocument(file){
+ const db=await openDocumentDB();
+ const id="document_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("documents","readwrite");
+  tx.objectStore("documents").put(file,id);
+  tx.oncomplete=()=>resolve(id);
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+
+async function openSavedDocument(id){
+ try{
+  const db=await openDocumentDB();
+  const file=await new Promise((resolve,reject)=>{
+   const request=db.transaction("documents","readonly")
+    .objectStore("documents").get(id);
+   request.onsuccess=()=>resolve(request.result);
+   request.onerror=()=>reject(request.error);
+  });
+  if(!file){
+   alert("A dokumentum nem található.");
+   return;
+  }
+  const url=URL.createObjectURL(file);
+  window.open(url,"_blank");
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(error){
+  alert("Nem sikerült megnyitni a dokumentumot.");
+ }
+}
+
+$("invoiceForm").addEventListener("submit",async e=>{
  e.preventDefault();
+
  const file=$("document").files[0];
+
  const item={
   id:Date.now(),
   supplier:$("supplier").value.trim(),
@@ -167,18 +217,34 @@ $("invoiceForm").addEventListener("submit",e=>{
   net:Number($("net").value),
   vat:Number($("vat").value),
   gross:Number($("gross").value),
-  fileName:file?file.name:""
+  fileName:file?file.name:"",
+  documentId:null
  };
- const duplicate=invoices.some(x=>x.supplier.toLowerCase()===item.supplier.toLowerCase()&&x.number.toLowerCase()===item.number.toLowerCase());
+
+ const duplicate=invoices.some(x=>
+  x.supplier.toLowerCase()===item.supplier.toLowerCase() &&
+  x.number.toLowerCase()===item.number.toLowerCase()
+ );
+
  if(duplicate&&!confirm("Már van ilyen beszállítóval és számlaszámmal számla. Biztosan mented?"))return;
- invoices.push(item);
- save();
- e.target.reset();
- $("issueDate").value=today();
- $("performanceDate").value=today();
- $("fileName").textContent="Még nincs kiválasztott dokumentum.";
- showPage("invoices",document.querySelectorAll("nav button")[2]);
- alert("A számla adatai elmentve!");
+
+ try{
+  if(file){
+   item.documentId=await saveDocument(file);
+  }
+
+  invoices.push(item);
+  save();
+  e.target.reset();
+  $("issueDate").value=today();
+  $("performanceDate").value=today();
+  $("fileName").textContent="Még nincs kiválasztott dokumentum.";
+
+  showPage("invoices",document.querySelectorAll("nav button")[2]);
+  alert("A számla és a dokumentum elmentve!");
+ }catch(error){
+  alert("Hiba történt a mentés során. Kérlek, próbáld újra.");
+ }
 });
 function renderInvoices(){
  const q=$("search").value.toLowerCase();
@@ -191,6 +257,7 @@ function renderInvoices(){
  <p>Bruttó összeg: <strong>${money(x.gross)}</strong></p>
  <p class="muted">Teljesítés: ${escapeHTML(x.performanceDate||"-")} · Határidő: ${escapeHTML(x.dueDate||"-")}</p>
  <p class="muted">Dokumentum: ${escapeHTML(x.fileName||"Nincs csatolva")}</p>
+${x.documentId ? `<button class="secondary" onclick="openSavedDocument('${x.documentId}')">📄 Dokumentum megnyitása</button>` : ""}
  <button class="secondary danger" onclick="deleteInvoice(${x.id})">Számla törlése</button>
  </div>`).join(""):"<p class='muted'>Még nincs rögzített számla.</p>";
 }
