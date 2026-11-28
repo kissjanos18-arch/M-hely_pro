@@ -93,8 +93,11 @@ label{display:block;font-weight:bold;font-size:14px;margin:13px 0 6px}
 <div><label>Bruttó összeg (Ft) *</label><input id="gross" type="number" min="0" step="1" required></div>
 </div>
 <label>Számla fotója vagy PDF-je</label>
-<input id="document" type="file" accept="image/*,.pdf,application/pdf">
+<input id="document" type="file" accept=".pdf,application/pdf">
+<label>📸 Számla fotózása – több oldal is lehet</label>
+ <input id="cameraDocuments" type="file" accept="image/*" capture="environment" multiple>
 <p class="muted" id="fileName">Még nincs kiválasztott dokumentum.</p>
+ <p class="muted" id="cameraFileName">Még nincs kiválasztott fotó.</p>
 <button class="primary" type="submit">Számla mentése</button>
 </form>
 </div>
@@ -204,7 +207,9 @@ async function openSavedDocument(id){
 $("invoiceForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
- const file=$("document").files[0];
+ const pdfFile=$("document").files[0];
+ const cameraFiles=Array.from($("cameraDocuments").files);
+ const files=[...(pdfFile?[pdfFile]:[]),...cameraFiles];
 
  const item={
   id:Date.now(),
@@ -217,8 +222,9 @@ $("invoiceForm").addEventListener("submit",async e=>{
   net:Number($("net").value),
   vat:Number($("vat").value),
   gross:Number($("gross").value),
-  fileName:file?file.name:"",
-  documentId:null
+  fileName:files.map(f=>f.name).join(", "),
+  documentId:null,
+  documentIds:[]
  };
 
  const duplicate=invoices.some(x=>
@@ -229,37 +235,61 @@ $("invoiceForm").addEventListener("submit",async e=>{
  if(duplicate&&!confirm("Már van ilyen beszállítóval és számlaszámmal számla. Biztosan mented?"))return;
 
  try{
-  if(file){
-   item.documentId=await saveDocument(file);
+  for(const file of files){
+   const id=await saveDocument(file);
+   item.documentIds.push(id);
+  }
+
+  if(item.documentIds.length===1){
+   item.documentId=item.documentIds[0];
   }
 
   invoices.push(item);
   save();
   e.target.reset();
+
   $("issueDate").value=today();
   $("performanceDate").value=today();
   $("fileName").textContent="Még nincs kiválasztott dokumentum.";
+  $("cameraFileName").textContent="Még nincs kiválasztott fotó.";
 
   showPage("invoices",document.querySelectorAll("nav button")[2]);
-  alert("A számla és a dokumentum elmentve!");
+  alert("A számla és az összes dokumentum elmentve!");
  }catch(error){
   alert("Hiba történt a mentés során. Kérlek, próbáld újra.");
  }
 });
+ $("cameraDocuments").addEventListener("change",()=>{
+ const files=Array.from($("cameraDocuments").files);
+ $("cameraFileName").textContent=files.length
+  ?`${files.length} fotó kiválasztva: ${files.map(f=>f.name).join(", ")}`
+  :"Még nincs kiválasztott fotó.";
+});
 function renderInvoices(){
  const q=$("search").value.toLowerCase();
  const list=invoices.filter(x=>(x.supplier+" "+x.number).toLowerCase().includes(q)).slice().reverse();
- $("invoiceList").innerHTML=list.length?list.map(x=>`
- <div class="invoice">
- <strong>${escapeHTML(x.supplier)}</strong>
- <span class="status">${escapeHTML(x.status)}</span>
- <p class="muted">Számlaszám: ${escapeHTML(x.number)} · ${escapeHTML(x.issueDate)}</p>
- <p>Bruttó összeg: <strong>${money(x.gross)}</strong></p>
- <p class="muted">Teljesítés: ${escapeHTML(x.performanceDate||"-")} · Határidő: ${escapeHTML(x.dueDate||"-")}</p>
- <p class="muted">Dokumentum: ${escapeHTML(x.fileName||"Nincs csatolva")}</p>
-${x.documentId ? `<button class="secondary" onclick="openSavedDocument('${x.documentId}')">📄 Dokumentum megnyitása</button>` : ""}
- <button class="secondary danger" onclick="deleteInvoice(${x.id})">Számla törlése</button>
- </div>`).join(""):"<p class='muted'>Még nincs rögzített számla.</p>";
+
+ $("invoiceList").innerHTML=list.length?list.map(x=>{
+  const ids=x.documentIds?.length
+   ?x.documentIds
+   :(x.documentId?[x.documentId]:[]);
+
+  return `
+  <div class="invoice">
+   <strong>${escapeHTML(x.supplier)}</strong>
+   <span class="status">${escapeHTML(x.status)}</span>
+   <p class="muted">Számlaszám: ${escapeHTML(x.number)} · ${escapeHTML(x.issueDate)}</p>
+   <p>Bruttó összeg: <strong>${money(x.gross)}</strong></p>
+   <p class="muted">Teljesítés: ${escapeHTML(x.performanceDate||"-")} · Határidő: ${escapeHTML(x.dueDate||"-")}</p>
+   <p class="muted">Dokumentum: ${escapeHTML(x.fileName||"Nincs csatolva")}</p>
+   ${ids.map((id,i)=>`
+    <button class="secondary" onclick="openSavedDocument('${id}')">
+     📄 ${ids.length>1?`Számla ${i+1}. oldala`:"Dokumentum megnyitása"}
+    </button>
+   `).join("")}
+   <button class="secondary danger" onclick="deleteInvoice(${x.id})">Számla törlése</button>
+  </div>`;
+ }).join(""):"<p class='muted'>Még nincs rögzített számla.</p>";
 }
 function escapeHTML(s){
  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
