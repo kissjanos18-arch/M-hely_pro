@@ -98,6 +98,10 @@ label{display:block;font-weight:bold;font-size:14px;margin:13px 0 6px}
  <input id="cameraDocuments" type="file" accept="image/*" capture="environment" multiple>
 <p class="muted" id="fileName">Még nincs kiválasztott dokumentum.</p>
  <p class="muted" id="cameraFileName">Még nincs kiválasztott fotó.</p>
+ <button class="secondary" type="button" id="recognizeInvoice">
+ 🔍 Számlaadatok automatikus felismerése
+</button>
+<p class="muted" id="ocrStatus">A számla még nincs feldolgozva.</p>
 <button class="primary" type="submit">Számla mentése</button>
 </form>
 </div>
@@ -265,6 +269,103 @@ $("invoiceForm").addEventListener("submit",async e=>{
   ?`${files.length} fotó kiválasztva: ${files.map(f=>f.name).join(", ")}`
   :"Még nincs kiválasztott fotó.";
 });
+ function parseInvoiceText(text){
+ const lines=text.split(/\n/).map(x=>x.trim()).filter(Boolean);
+
+ function findValue(pattern){
+  for(const line of lines){
+   if(pattern.test(line)){
+    const match=line.match(/(\d[\d\s.,]*\d|\d+)\s*(?:Ft|HUF)?/i);
+    if(match)return match[1];
+   }
+  }
+  return "";
+ }
+
+ function amount(value){
+  if(!value)return null;
+  let v=value.replace(/\s/g,"").replace(/[^\d,.-]/g,"");
+  if(v.includes(",")&&v.includes(".")){
+   v=v.replace(/\./g,"").replace(",",".");
+  }else if(v.includes(",")){
+   v=v.replace(",",".");
+  }
+  const n=Number(v);
+  return Number.isFinite(n)?n:null;
+ }
+
+ const number=text.match(/(?:számlaszám|számla\s*száma|invoice\s*number)\s*[:.]?\s*([A-Z0-9\/-]+)/i);
+ const dates=[...text.matchAll(/\b(20\d{2})[.\-/ ](\d{1,2})[.\-/ ](\d{1,2})\.?/g)];
+
+ if(number)$("number").value=number[1];
+
+ if(dates.length){
+  const d=dates[0];
+  $("issueDate").value=`${d[1]}-${d[2].padStart(2,"0")}-${d[3].padStart(2,"0")}`;
+ }
+ if(dates.length>1){
+  const d=dates[1];
+  $("performanceDate").value=`${d[1]}-${d[2].padStart(2,"0")}-${d[3].padStart(2,"0")}`;
+ }
+ if(dates.length>2){
+  const d=dates[2];
+  $("dueDate").value=`${d[1]}-${d[2].padStart(2,"0")}-${d[3].padStart(2,"0")}`;
+ }
+
+ const net=amount(findValue(/nettó|netto|net\s*összeg/i));
+ const vat=amount(findValue(/áfa|afa|vat\s*összeg/i));
+ const gross=amount(findValue(/bruttó|brutto|fizetendő|végösszeg|összesen/i));
+
+ if(net!==null)$("net").value=net;
+ if(vat!==null)$("vat").value=vat;
+ if(gross!==null)$("gross").value=gross;
+
+ const supplierLine=lines.find(x=>/eladó|szállító|supplier/i.test(x));
+ if(supplierLine){
+  const value=supplierLine.replace(/.*?(eladó|szállító|supplier)\s*[:.]?\s*/i,"").trim();
+  if(value.length>2)$("supplier").value=value;
+ }
+}
+
+$("recognizeInvoice").addEventListener("click",async()=>{
+ const files=Array.from($("cameraDocuments").files);
+ const pdf=$("document").files[0];
+
+ if(!files.length&&!pdf){
+  alert("Először készíts vagy tölts fel számlafotót!");
+  return;
+ }
+
+ if(pdf){
+  alert("A PDF-felismerést a következő fejlesztési lépésben adjuk hozzá. Most fotóval próbáld ki!");
+  if(!files.length)return;
+ }
+
+ if(typeof Tesseract==="undefined"){
+  alert("A felismerő motor nem töltődött be. Ellenőrizd az internetkapcsolatot!");
+  return;
+ }
+
+ const status=$("ocrStatus");
+ status.textContent="Számla felismerése folyamatban...";
+
+ try{
+  let fullText="";
+  for(let i=0;i<files.length;i++){
+   status.textContent=`Felismerés: ${i+1}/${files.length}. oldal`;
+   const result=await Tesseract.recognize(files[i],"hun+eng");
+   fullText+="\n"+result.data.text;
+  }
+
+  parseInvoiceText(fullText);
+  status.textContent="Felismerés kész. Ellenőrizd a kitöltött adatokat mentés előtt!";
+  console.log("Felismert számlaszöveg:",fullText);
+ }catch(error){
+  console.error(error);
+  status.textContent="A felismerés nem sikerült.";
+  alert("Nem sikerült feldolgozni a fotót. Próbálj élesebb képet készíteni!");
+ }
+});
 function renderInvoices(){
  const q=$("search").value.toLowerCase();
  const list=invoices.filter(x=>(x.supplier+" "+x.number).toLowerCase().includes(q)).slice().reverse();
@@ -323,5 +424,6 @@ function update(){
 $("reportMonth").addEventListener("change",renderReport);
 update();
 </script>
+ <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </body>
 </html>
