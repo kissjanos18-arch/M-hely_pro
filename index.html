@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14243a">
+<title>MŰHELY PRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9;color:#17263b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#14243a;color:white;padding:25px 20px 30px;border-radius:0 0 25px 25px}
+header h1{margin:0;font-size:25px;letter-spacing:1px}
+header p{margin:7px 0 0;color:#b9c9dc;font-size:13px}
+main{padding:18px;max-width:750px;margin:auto;padding-bottom:100px}
+.total{background:linear-gradient(135deg,#203e62,#14243a);color:white;padding:23px;border-radius:20px;margin-bottom:18px}
+.total small{color:#c6d5e5}
+.total h2{font-size:32px;margin:9px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;border-radius:17px;padding:18px;box-shadow:0 4px 15px #1a2c4010;min-height:110px}
+.card .ico{font-size:25px}
+.card h3{margin:12px 0 5px;font-size:15px}
+.card p{margin:0;color:#8290a1;font-size:12px}
+.section{display:none}
+.section.active{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:12px 5px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #1a2c4010}
+nav button{border:0;background:none;color:#8996a6;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:5px}
+nav button span{font-size:21px}
+nav button.active{color:#2877c7;font-weight:bold}
+h2{font-size:21px}
+.empty{background:white;padding:25px;border-radius:17px;text-align:center;color:#8492a2}
+</style>
+</head>
+<body>
+<header>
+<h1>🔧 MŰHELY PRO</h1>
+<p>Beszerzési és számlanyilvántartás</p>
+</header>
+
+<main>
+<section id="home" class="section active">
+<div class="total">
+<small>Aktuális havi beszerzés – bruttó</small>
+<h2>0 Ft</h2>
+<small>Még nincs rögzített számla</small>
+</div>
+<div class="grid">
+<div class="card"><div class="ico">📷</div><h3>Új számla</h3><p>Számla rögzítése</p></div>
+<div class="card"><div class="ico">🚚</div><h3>Beszállítók</h3><p>Beszállítók kezelése</p></div>
+<div class="card"><div class="ico">🧾</div><h3>Számlák</h3><p>Összes számla</p></div>
+<div class="card"><div class="ico">📊</div><h3>Kimutatások</h3><p>Havi összesítés</p></div>
+</div>
+</section>
+
+<section id="invoices" class="section">
+<h2>Számlák</h2>
+<div class="empty">Még nincs rögzített számla.</div>
+</section>
+
+<section id="suppliers" class="section">
+<h2>Beszállítók</h2>
+<div class="empty">Még nincs felvett beszállító.</div>
+</section>
+
+<section id="reports" class="section">
+<h2>Kimutatások</h2>
+<div class="empty">A kimutatások itt jelennek majd meg.</div>
+</section>
+</main>
+
+<nav>
+<button class="active" onclick="showPage('home',this)"><span>🏠</span>Kezdőlap</button>
+<button onclick="showPage('invoices',this)"><span>🧾</span>Számlák</button>
+<button onclick="showPage('suppliers',this)"><span>🚚</span>Beszállítók</button>
+<button onclick="showPage('reports',this)"><span>📊</span>Kimutatás</button>
+</nav>
+
+<script>
+function showPage(id,btn){
+document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+btn.classList.add('active');
+}
+</script>
+</body>
+</html>
