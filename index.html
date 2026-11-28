@@ -8,6 +8,22 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#18243a}
+ body::before{
+ content:"";
+ position:fixed;
+ inset:0;
+ background-image:url("ricek_logo.png");
+ background-repeat:no-repeat;
+ background-position:center;
+ background-size:min(75%, 650px);
+ opacity:0.045;
+ pointer-events:none;
+ z-index:0;
+}
+header,nav,main{
+ position:relative;
+ z-index:1;
+}
 header{background:#101c33;color:white;padding:22px}
 header h1{margin:0;font-size:25px}
 header p{margin:6px 0 0;color:#bdc9dc}
@@ -33,10 +49,10 @@ label{display:block;font-weight:bold;font-size:14px;margin:13px 0 6px}
 </head>
 <body>
 <header>
-<h1>🔧 MŰHELY PRO</h1>
-<p>Műhely számla- és beszerzésnyilvántartás</p>
+<h1>🔧 Ricsék Bt.</h1>
+<p>MŰHELY PRO – Számla- és beszerzésnyilvántartás</p>
 </header>
-
+ 
 <nav>
 <button class="active" onclick="showPage('home',this)">Kezdőlap</button>
 <button onclick="showPage('new',this)">＋ Új számla</button>
